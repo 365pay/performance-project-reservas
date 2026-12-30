@@ -195,6 +195,13 @@
   .etiqueta.cancelada,.etiqueta.liberada { background:rgba(255,255,255,.14); color:#b9d4dd; }
   .btn-cancelar { background:transparent; border:1px solid rgba(255,140,130,.8); color:#ffb3ad; border-radius:999px; }
   .cargando { color:#b9d4dd; }
+  .yape-box { background:linear-gradient(135deg,#742384 0%,#5b1a6e 100%); border:2px solid #00c2cb; border-radius:22px; padding:20px; margin:16px 0; text-align:center; box-shadow:0 10px 30px rgba(116,35,132,.45); }
+  .yape-logo { display:inline-block; background:#fff; color:#742384; font-weight:900; font-style:italic; font-size:30px; letter-spacing:-1px; padding:4px 20px 8px; border-radius:16px; line-height:1.1; }
+  .yape-box .yape-titulo { font-family:ui-monospace,Menlo,monospace; text-transform:uppercase; letter-spacing:2px; font-size:14px; margin:14px 0 4px; color:#bff3f6; }
+  .yape-numero { font-size:42px; font-weight:900; letter-spacing:2px; line-height:1.1; color:#fff; }
+  .yape-titular { font-size:18px; font-weight:700; margin-top:4px; color:#fff; }
+  .yape-nota { font-size:14px; color:#e9d5f2; margin-top:8px; }
+  .yape-copiar { margin-top:14px; background:#00c2cb; color:#06222e; border:0; border-radius:999px; padding:12px 26px; font-size:16px; font-weight:800; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -563,6 +570,23 @@ function enviarReserva(confirmarInvitado) {
   });
 }
 
+function bloqueYape(numero, titular, codigo) {
+  return '<div class="yape-box">' +
+    '<span class="yape-logo">yape</span>' +
+    '<p class="yape-titulo">Paga por Yape aquí</p>' +
+    '<div class="yape-numero">' + esc(numero) + '</div>' +
+    '<div class="yape-titular">A nombre de ' + esc(titular) + '</div>' +
+    '<p class="yape-nota">Escribe tu código ' + esc(codigo) + ' en la nota del Yape</p>' +
+    '<button class="yape-copiar" onclick="copiarYape(this,\'' + esc(numero) + '\')">Copiar número</button>' +
+    '</div>';
+}
+function copiarYape(boton, numero) {
+  function listo() { boton.textContent = '¡Copiado!'; setTimeout(function () { boton.textContent = 'Copiar número'; }, 2000); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(numero).then(listo, listo);
+  } else { listo(); }
+}
+
 function dibujarConfirmacion(resp) {
   document.getElementById('panel-reservar').classList.add('oculto');
   document.getElementById('panel-codigo').classList.add('oculto');
@@ -587,9 +611,8 @@ function dibujarConfirmacion(resp) {
       (resp.marchaBlanca
         ? '<div class="dato"><span>Monto</span><b>Gratis · MARCHA BLANCA</b></div>'
         : '<div class="dato"><span>Monto a pagar</span><b>S/ ' + resp.monto + '</b></div>' +
-          '<div class="dato"><span>Yape</span><b>' + esc(resp.yapeNumero) + '</b></div>' +
-          '<div class="dato"><span>A nombre de</span><b>' + esc(resp.yapeTitular) + '</b></div>' +
           '<div class="dato"><span>Paga hasta</span><b>' + esc(resp.vencePagoTexto) + '</b></div>') +
+      (resp.marchaBlanca ? '' : bloqueYape(resp.yapeNumero, resp.yapeTitular, resp.codigo)) +
       (resp.saldo > 0
         ? '<div class="dato"><span>Clases por reservar</span><b>' + resp.saldo +
           ' con tu código</b></div>' : '') +
@@ -653,8 +676,7 @@ function dibujarDetalleCodigo() {
       '<div class="dato"><span>Pago</span><b>' + esc(estadoPago) + ' · S/ ' + c.monto + '</b></div>' +
       (c.pago === 'Pendiente'
         ? '<div class="dato"><span>Paga hasta</span><b>' + esc(c.vencePagoTexto) + '</b></div>' +
-          '<div class="dato"><span>Yape</span><b>' + esc(c.yapeNumero) +
-          ' · ' + esc(c.yapeTitular) + '</b></div>'
+          bloqueYape(c.yapeNumero, c.yapeTitular, c.codigo)
         : '') +
       '<p class="saldo" style="margin:14px 0 0">Te quedan <b>' + c.saldo +
       '</b> clase(s) por reservar</p>' +
